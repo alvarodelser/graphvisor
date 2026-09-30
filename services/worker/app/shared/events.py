@@ -212,8 +212,9 @@ def poll_collections() -> None:
           OPTIONAL MATCH (k:Concept {collection: c.uid}) RETURN count(k) AS concepts }
         CALL (c) {
           OPTIONAL MATCH (t:Topic {collection: c.uid}) RETURN count(t) AS topics }
-        RETURN c.uid AS collection, c.status AS status, c.expected AS expected, c.done AS done,
-               c.failed AS failed, arguments, entities, concepts, topics
+        """ + neo4j.DOCUMENT_COUNTS + """
+        RETURN c.uid AS collection, c.status AS status, c.expected AS expected, done,
+               failed, arguments, entities, concepts, topics
         """)
     for r in rows:
         emit("collection_progress", level="error" if r["status"] == "failed" else "info", **r)

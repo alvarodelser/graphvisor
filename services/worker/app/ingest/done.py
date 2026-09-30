@@ -19,21 +19,19 @@ class FailedIn(DocRef):
 
 
 def _close(ref: DocRef, status: str, step: str = None, error: str = None) -> dict:
-    # Counters move only on a status change, so a redelivered message can't
-    # double-count; a failed document that later succeeds moves from failed to done.
+    # Counts come from the documents' status, so they can't drift. Writing to c
+    # first locks it: two documents closing at once each see the other's status.
     row = neo4j.write(
         """
         MATCH (c:Collection {uid: $c})
+        SET c.last_closed_at = timestamp()
         MERGE (d:Document {uid: $uid})
           ON CREATE SET d.collection = $c, d.id = $id
         MERGE (c)-[:CONTAINS]->(d)
-        WITH c, d, coalesce(d.status, '') AS before
         SET d.status = $status, d.failed_step = $step, d.error = $error
-        SET c.done = c.done + CASE WHEN $status = 'done' AND before <> 'done' THEN 1
-                                   WHEN $status <> 'done' AND before = 'done' THEN -1 ELSE 0 END,
-            c.failed = c.failed + CASE WHEN $status = 'failed' AND before <> 'failed' THEN 1
-                                       WHEN $status <> 'failed' AND before = 'failed' THEN -1 ELSE 0 END
-        RETURN c.done AS done, c.failed AS failed, c.expected AS expected,
+        WITH c
+        """ + neo4j.DOCUMENT_COUNTS + """
+        RETURN done, failed, c.expected AS expected,
                coalesce(c.accept_failures, false) AS accept_failures
         """,
         c=ref.collection, uid=neo4j.uid(ref.collection, ref.id), id=ref.id,

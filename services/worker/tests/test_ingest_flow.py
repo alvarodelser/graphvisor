@@ -163,7 +163,7 @@ def test_a_reloaded_document_is_processing_again_and_counted_once(client):
     assert client.post("/documents/done", json=ref).json()["done"] == 1
     # The same message delivered again: the document runs a second time.
     client.post("/documents/load", json=ref)
-    [row] = neo4j.read("MATCH (c:Collection {uid: 'smoke'})-[:CONTAINS]->(d:Document {uid: 'smoke:DOC1'}) "
-                       "RETURN d.status AS status, c.done AS done")
-    assert row == {"status": "processing", "done": 0}
+    [row] = neo4j.read("MATCH (d:Document {uid: 'smoke:DOC1'}) RETURN d.status AS status")
+    assert row == {"status": "processing"}
+    assert client.get("/collections/smoke/failures").json()["done"] == 0
     assert client.post("/documents/done", json=ref).json()["done"] == 1

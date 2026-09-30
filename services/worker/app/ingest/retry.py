@@ -20,8 +20,9 @@ router = APIRouter(tags=["ingest"])
 
 def _collection(collection: str) -> dict:
     rows = neo4j.read(
-        "MATCH (c:Collection {uid: $c}) RETURN c.status AS status, c.expected AS expected, c.done AS done, "
-        "c.failed AS failed, coalesce(c.accept_failures, false) AS accept_failures, c.stage AS stage",
+        "MATCH (c:Collection {uid: $c}) " + neo4j.DOCUMENT_COUNTS +
+        "RETURN c.status AS status, c.expected AS expected, done, failed, "
+        "coalesce(c.accept_failures, false) AS accept_failures, c.stage AS stage",
         c=collection)
     if not rows:
         raise HTTPException(404, f"no collection {collection}")
@@ -59,7 +60,7 @@ def retry(collection: str, body: RetryIn):
         """
         MATCH (c:Collection {uid: $c})-[:CONTAINS]->(d:Document {status: 'failed'})
         WHERE size($ids) = 0 OR d.id IN $ids
-        SET d.status = 'queued', c.failed = c.failed - 1
+        SET d.status = 'queued'
         RETURN d.id AS id ORDER BY id
         """,
         c=collection, ids=body.ids)

@@ -44,8 +44,9 @@ def start(collection: str):
         """
         MERGE (c:Collection {uid: $c})
         SET c.name = $c, c.collection = $c, c.status = 'processing',
-            c.expected = $n, c.done = 0, c.failed = 0, c.arg_counter = 0, c.accept_failures = false,
+            c.expected = $n, c.arg_counter = 0, c.accept_failures = false,
             c.started_at = datetime()
+        REMOVE c.done, c.failed
         """,
         c=collection, n=len(docs))
     return {"collection": collection, "expected": len(docs),

@@ -51,8 +51,9 @@ def _float32(vectors: list) -> Response:
 @router.get("/collections")
 def collections(user: dict = Depends(current_user)):
     rows = neo4j.read(
-        "MATCH (c:Collection) RETURN c.name AS name, c.status AS status, c.expected AS expected, "
-        "c.done AS done, c.failed AS failed, c.stage AS stage, toString(c.started_at) AS started_at, "
+        "MATCH (c:Collection) " + neo4j.DOCUMENT_COUNTS +
+        "RETURN c.name AS name, c.status AS status, c.expected AS expected, "
+        "done, failed, c.stage AS stage, toString(c.started_at) AS started_at, "
         "toString(c.finished_at) AS finished_at ORDER BY c.name")
     return [r for r in rows if auth.can_access(user, r["name"])]
 

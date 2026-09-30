@@ -24,5 +24,14 @@ def write(cypher: str, **params: Any) -> list[dict]:
     return [r.data() for r in records]
 
 
+# Done/failed counts of the collection bound to `c`, from its documents' status.
+DOCUMENT_COUNTS = """
+CALL (c) {
+  OPTIONAL MATCH (c)-[:CONTAINS]->(x:Document)
+  RETURN count(CASE x.status WHEN 'done' THEN 1 END) AS done,
+         count(CASE x.status WHEN 'failed' THEN 1 END) AS failed }
+"""
+
+
 def uid(collection: str, *parts: Any) -> str:
     return ":".join([collection, *(str(p) for p in parts)])

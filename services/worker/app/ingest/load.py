@@ -40,16 +40,12 @@ def build_markdown(body: list[dict]) -> str:
 
 def reopen(collection: str, uid: str) -> None:
     """A document loaded again (a redelivered or re-queued message) is processing
-    again: take it back out of the collection's done/failed count, so closing it
-    doesn't count it twice, and drop the previous run's stage times. Without this
-    a re-run stays "done" and is invisible on the dashboard."""
+    again: drop the previous run's error and stage times. Without this a re-run
+    stays "done" and is invisible on the dashboard."""
     neo4j.write(
         """
-        MATCH (c:Collection {uid: $c})-[:CONTAINS]->(d:Document {uid: $uid})
-        WITH c, d, coalesce(d.status, '') AS before
-        SET c.done = c.done - CASE WHEN before = 'done' THEN 1 ELSE 0 END,
-            c.failed = c.failed - CASE WHEN before = 'failed' THEN 1 ELSE 0 END,
-            d.failed_step = null, d.error = null
+        MATCH (:Collection {uid: $c})-[:CONTAINS]->(d:Document {uid: $uid})
+        SET d.failed_step = null, d.error = null
         REMOVE d.chunked_at, d.abstract_at, d.l1_at, d.classified_at, d.l2_at
         """,
         c=collection, uid=uid)
