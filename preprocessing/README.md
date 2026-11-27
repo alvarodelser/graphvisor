@@ -13,7 +13,8 @@ pip install -r requirements.txt
 
 One service must be reachable:
 
-- **Vectorizer** (`embed.py`): BGE-M3 embedding server at `http://localhost:8089/embed`
+- **Vectorizer** (`embed.py`): BGE-M3 from the shared `wiig-embed`, at its host debug port `http://localhost:9901/embed`
+  (`VECTORIZER_URL` or `--vectorizer-url` to change it)
 
 ## Running the pipeline
 

@@ -6,7 +6,7 @@ fixtures, tests and evaluation ([`pipeline.md` §4](pipeline.md#4-module-contrac
 
 Owners: **AS** = you · **COL** = colleague (L1) · **—** = unassigned.
 
-## Done (branch `restructure/pipeline-v2`)
+## Done (pipeline v2, merged into `main`)
 
 - [x] Removed **topic generation**: worker `enrichment/topics.py`, the
       `topic_label` prompt, the 7 topic nodes in `graphvisor_finalize`, the

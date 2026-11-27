@@ -1,9 +1,13 @@
+import os
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = PROJECT_ROOT / "src" / "data"
 
-DEFAULT_VECTORIZER_URL = "http://localhost:8089/embed"
+# wiig-embed (shared, on wiig-net) publishes no host port by default. From the host, use its debug
+# port (docker-compose.debug.yml in wiig-embed, 127.0.0.1:9901); from a container on wiig-net,
+# http://wiig-embed:8089/embed. VECTORIZER_URL or --vectorizer-url override it.
+DEFAULT_VECTORIZER_URL = os.environ.get("VECTORIZER_URL", "http://localhost:9901/embed")
 DEFAULT_BATCH_SIZE = 16
 DEFAULT_TIMEOUT_S = 120.0
 EXPECTED_EMBEDDING_DIM = 1024
