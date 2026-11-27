@@ -6,24 +6,16 @@ export interface DocNode {
   pca_y: number
   argument_count: number
   citations: number
-  topic_id: number
   top_terms: string[]
   termCounts: Record<string, number>
   x?: number; y?: number; vx?: number; vy?: number; fx?: number | null; fy?: number | null
-}
-
-export interface Topic {
-  id: number
-  label: string
-  docIds: string[]
-  argCount: number
 }
 
 export type GraphNodeType = 'Argument' | 'Entity' | 'Concept'
 export type RelationGroup = 'evidence' | 'correlation' | 'causation' | 'definition' | 'concept'
 export type ActiveView = 'corpus' | 'graph' | 'detail' | 'discover'
 export type SizeBy = 'argument_count' | 'impact' | 'uniform'
-export type CorpusViewMode = 'map' | 'topics' | 'timeline'
+export type CorpusViewMode = 'map' | 'timeline'
 
 // What the concept hierarchy side panel has selected, used to scope the graph.
 // A flat set of argument ids (built by checking individual arguments and/or

@@ -130,17 +130,6 @@
           "legendFormat": "",
           "queryType": "instant",
           "format": "table"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "iarag-loki"
-          },
-          "expr": "max by (collection, status) (last_over_time({service=\"graphvisor-worker\"} |= \"collection_progress\" | json | collection=~\"$collection\" | unwrap topics [5m]))",
-          "refId": "G",
-          "legendFormat": "",
-          "queryType": "instant",
-          "format": "table"
         }
       ],
       "description": "Latest collection_progress per collection (the worker logs it every minute).",
@@ -161,8 +150,7 @@
               "Value #C": "failed",
               "Value #D": "arguments",
               "Value #E": "entities",
-              "Value #F": "concepts",
-              "Value #G": "topics"
+              "Value #F": "concepts"
             }
           }
         }
@@ -194,7 +182,7 @@
           "queryType": "range"
         }
       ],
-      "description": "graphvisor_finalize, one row per collection: concepts (LLM), linking, enrichment, topics, hypotheses (LLM), ready.",
+      "description": "graphvisor_finalize, one row per collection: concepts (LLM), linking, enrichment, hypotheses (LLM), ready.",
       "options": {
         "mergeValues": true,
         "showValue": "auto",
@@ -255,7 +243,7 @@
                   "index": 5
                 },
                 "7": {
-                  "text": "topics",
+                  "text": "topics (removed)",
                   "color": "red",
                   "index": 6
                 },
@@ -361,7 +349,7 @@
                   "index": 0
                 },
                 "2": {
-                  "text": "abstraction",
+                  "text": "abstraction (removed)",
                   "color": "purple",
                   "index": 1
                 },
@@ -428,17 +416,6 @@
             "type": "loki",
             "uid": "iarag-loki"
           },
-          "expr": "max by (doc_id) (last_over_time({service=\"graphvisor-worker\"} |= \"document_done\" | json | collection=~\"$collection\" | unwrap abstract_s [$__range]))",
-          "refId": "B",
-          "legendFormat": "",
-          "queryType": "instant",
-          "format": "table"
-        },
-        {
-          "datasource": {
-            "type": "loki",
-            "uid": "iarag-loki"
-          },
           "expr": "max by (doc_id) (last_over_time({service=\"graphvisor-worker\"} |= \"document_done\" | json | collection=~\"$collection\" | unwrap l1_s [$__range]))",
           "refId": "C",
           "legendFormat": "",
@@ -482,7 +459,6 @@
             },
             "renameByName": {
               "Value #A": "prepare (OCR + chunker)",
-              "Value #B": "abstraction",
               "Value #C": "L1 extraction",
               "Value #D": "classification",
               "Value #E": "L2 entities"
@@ -523,21 +499,6 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "blue"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "abstraction"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "purple"
                 }
               }
             ]
@@ -936,13 +897,13 @@
             "type": "loki",
             "uid": "iarag-loki"
           },
-          "expr": "max by (service) (max_over_time({service=~\"ocr|chunker|abstraction-module\"} | json | doc_id=~\"($collection):.*\" | unwrap duration_ms [$__interval]))",
+          "expr": "max by (service) (max_over_time({service=~\"wiig-ocr|wiig-chunker|ocr|chunker\"} | json | doc_id=~\"($collection):.*\" | unwrap duration_ms [$__interval]))",
           "refId": "A",
           "legendFormat": "{{service}}",
           "queryType": "range"
         }
       ],
-      "description": "IARAG's OCR, chunker and abstraction service log duration_ms with the doc_id n8n sends them (<collection>:<id>).",
+      "description": "IARAG's OCR and chunker log duration_ms with the doc_id n8n sends them (<collection>:<id>).",
       "fieldConfig": {
         "defaults": {
           "unit": "ms",
@@ -1048,7 +1009,7 @@
             "type": "loki",
             "uid": "iarag-loki"
           },
-          "expr": "{service=~\"graphvisor-worker|ocr|chunker|abstraction-module\"} |= \"$doc_id\" != \"heartbeat\" | json | doc_id!=\"\"",
+          "expr": "{service=~\"graphvisor-worker|wiig-ocr|wiig-chunker|ocr|chunker\"} |= \"$doc_id\" != \"heartbeat\" | json | doc_id!=\"\"",
           "refId": "A",
           "legendFormat": "",
           "queryType": "range"

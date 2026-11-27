@@ -154,7 +154,7 @@ export function TimelineView({ docs, selectedIds }: Props) {
   // Prevents the selectedIds→ranges sync from overwriting ranges set by a drag
   const internalUpdateRef = useRef(false)
 
-  // When selectedIds changes from outside (map/topics view, clear, select-all),
+  // When selectedIds changes from outside (map view, clear, select-all),
   // re-derive year ranges so the timeline reflects the external selection.
   useEffect(() => {
     if (internalUpdateRef.current) { internalUpdateRef.current = false; return }

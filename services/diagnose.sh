@@ -9,7 +9,7 @@
 #   worker    GET /diagnose: Neo4j + schema, vectorizer, input folder, OpenAlex,
 #             Semantic Scholar (optional)
 #   n8n       the graphvisor_diagnose workflow, run from n8n's side of n8n-net:
-#             worker, OCR on a sample PDF, chunker, abstraction service, and
+#             worker, OCR on a sample PDF, chunker, and
 #             Ollama (gemma4) answering JSON under a system prompt
 #
 # The n8n part runs `n8n execute` inside the n8n container, on its own task
@@ -38,6 +38,12 @@ for c in graphvisor-neo4j graphvisor-worker "$N8N_CONTAINER"; do
     nets="$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$c")"
     if [[ " $nets " == *" n8n-net "* ]]; then report ok "container $c" "running, on n8n-net"
     else report fail "container $c" "running but not on n8n-net (networks: $nets)"; fi
+    # The worker and n8n call the shared AI services (wiig-embed, wiig-ocr,
+    # wiig-chunker, ollama_high), which are only reachable on wiig-net.
+    if [[ "$c" != graphvisor-neo4j ]]; then
+      if [[ " $nets " == *" wiig-net "* ]]; then report ok "container $c" "on wiig-net"
+      else report fail "container $c" "not on wiig-net: the shared services are unreachable"; fi
+    fi
   else
     report fail "container $c" "not running"
   fi
@@ -94,7 +100,7 @@ else
   report fail "worker $WORKER_HOST_URL/diagnose" "unreachable"
 fi
 
-echo "== n8n side (graphvisor_diagnose; OCR, abstraction and gemma4 can take a few minutes)"
+echo "== n8n side (graphvisor_diagnose; OCR and gemma4 can take a few minutes)"
 raw="$(docker exec -u node -e N8N_RUNNERS_BROKER_PORT=5690 "$N8N_CONTAINER" \
         n8n execute --id="$DIAGNOSE_WORKFLOW_ID" 2>&1)"
 n8n_report="$(printf '%s' "$raw" | python3 -c '

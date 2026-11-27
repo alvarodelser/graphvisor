@@ -1,9 +1,8 @@
 import { useRef, useLayoutEffect, useState } from 'react'
-import { SquaresFour, MapTrifold, ChartLine, Lasso, ArrowsHorizontal, CursorClick } from '@phosphor-icons/react'
+import { MapTrifold, ChartLine, Lasso, ArrowsHorizontal } from '@phosphor-icons/react'
 import type { CorpusViewMode } from '../../types'
 
 const MODES = [
-  { value: 'topics' as CorpusViewMode, label: 'by Topic', ModeIcon: SquaresFour, toolLabel: 'CLICK', ToolIcon: CursorClick },
   { value: 'map' as CorpusViewMode, label: 'by Content', ModeIcon: MapTrifold, toolLabel: 'LASSO', ToolIcon: Lasso },
   { value: 'timeline' as CorpusViewMode, label: 'by Publication Date', ModeIcon: ChartLine, toolLabel: 'DRAG RANGE', ToolIcon: ArrowsHorizontal },
 ]

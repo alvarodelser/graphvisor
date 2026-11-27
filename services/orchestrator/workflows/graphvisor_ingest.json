@@ -138,7 +138,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://ocr_api:8084/services/ocr",
+        "url": "http://wiig-ocr:8084/services/ocr",
         "sendBody": true,
         "contentType": "multipart-form-data",
         "bodyParameters": {
@@ -201,7 +201,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://chunker:8084/services/chunking/doc",
+        "url": "http://wiig-chunker:8084/services/chunking/doc",
         "sendBody": true,
         "contentType": "multipart-form-data",
         "bodyParameters": {
@@ -250,99 +250,6 @@
       "position": [
         1920,
         0
-      ],
-      "onError": "continueErrorOutput"
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "id": "1055ccaf-df61-5d0c-82fe-fbcd9f695134",
-              "leftValue": "={{ $json.needs_abstract }}",
-              "rightValue": "",
-              "operator": {
-                "type": "boolean",
-                "operation": "true",
-                "singleValue": true
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "6a198b7f-c86e-5538-844c-51d31590db06",
-      "name": "Needs abstract?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        2160,
-        0
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "// The abstraction service takes form lists (chunk_list=..&chunk_list=..), as\n// the old pipeline sent them with requests; n8n's form fields are fixed, so\n// the urlencoded body is built here.\nconst sc = $('Save chunks').first().json;\nconst enc = (k, v) => encodeURIComponent(k) + '=' + encodeURIComponent(v ?? '');\nconst parts = [\n  ...sc.chunk_list.map(c => enc('chunk_list', c)),\n  ...sc.chunk_title.map(t => enc('chunk_title', t)),\n  enc('doc_id', sc.collection + ':' + sc.id),\n];\nreturn [{ json: { form: parts.join('&') } }];"
-      },
-      "id": "6e10ffea-5af4-5d40-8e3c-0e8872e1f903",
-      "name": "Abstraction form",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        2400,
-        -200
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://abstraction-module:8084/services/abstractions/generate",
-        "sendBody": true,
-        "contentType": "raw",
-        "rawContentType": "application/x-www-form-urlencoded",
-        "body": "={{ $json.form }}",
-        "options": {
-          "timeout": 5400000
-        }
-      },
-      "id": "c91a3314-f4c5-58b3-b552-f8624c223575",
-      "name": "Abstraction",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2640,
-        -200
-      ],
-      "retryOnFail": true,
-      "maxTries": 2,
-      "onError": "continueErrorOutput",
-      "waitBetweenTries": 30000
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "={{ENV:WORKER_URL}}/documents/abstract",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ collection: $('Document').first().json.collection, id: $('Document').first().json.id, abstract: $json.abstract }) }}",
-        "options": {
-          "timeout": 600000
-        }
-      },
-      "id": "e51f7d23-9c33-526c-895f-e7e1eaf14c1a",
-      "name": "Save abstract",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        2880,
-        -200
       ],
       "onError": "continueErrorOutput"
     },
@@ -1223,71 +1130,6 @@
       ]
     },
     "Save chunks": {
-      "main": [
-        [
-          {
-            "node": "Needs abstract?",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Failed",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Needs abstract?": {
-      "main": [
-        [
-          {
-            "node": "Abstraction form",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Chunks",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Abstraction form": {
-      "main": [
-        [
-          {
-            "node": "Abstraction",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Abstraction": {
-      "main": [
-        [
-          {
-            "node": "Save abstract",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Failed",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Save abstract": {
       "main": [
         [
           {

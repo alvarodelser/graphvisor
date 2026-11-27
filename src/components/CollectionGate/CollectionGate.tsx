@@ -65,7 +65,7 @@ function CollectionCard({ c }: { c: CollectionInfo }) {
         </div>
       )}
       {c.status === 'finalizing' && c.stage && (
-        <div className={styles.counts}>Building concepts and topics: {c.stage.replace(/_/g, ' ')}</div>
+        <div className={styles.counts}>Building concepts: {c.stage.replace(/_/g, ' ')}</div>
       )}
       {!ready && c.status !== 'failed' && c.status !== 'incomplete' && (
         <div className={styles.bar} aria-label={`${progress}% processed`}>

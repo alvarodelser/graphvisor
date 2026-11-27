@@ -19,7 +19,7 @@ def test_emit_writes_one_json_line(capsys):
 
 
 def test_stage_seconds_between_consecutive_stages():
-    t = {"loaded_at": 0, "chunked_at": 60_000, "abstract_at": None, "l1_at": 660_000,
+    t = {"loaded_at": 0, "chunked_at": 60_000, "l1_at": 660_000,
          "classified_at": 960_000, "l2_at": 1_260_000}
     assert events.stage_seconds(t, 1_270_000) == {
         "prepare_s": 60.0, "l1_s": 600.0, "classification_s": 300.0, "l2_s": 300.0, "total_s": 1270.0}
@@ -68,7 +68,7 @@ def test_finalize_steps_log_collection_stages(client, capsys, monkeypatch):
     from tests import test_enrichment_flow
     test_enrichment_flow.test_enrichment_end_to_end(client, monkeypatch)
     stages = [l["stage"] for l in lines(capsys) if l["event"] == "collection_stage" and not l.get("heartbeat")]
-    assert stages == ["linking", "metadata", "citations", "map", "topics", "ready"]  # hypotheses: tests/test_hypotheses.py
+    assert stages == ["linking", "metadata", "citations", "map", "ready"]  # hypotheses: tests/test_hypotheses.py
     [row] = neo4j_status()
     assert row == {"status": "ready", "stage": "ready"}
 

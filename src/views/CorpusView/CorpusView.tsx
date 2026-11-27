@@ -5,7 +5,6 @@ import { ControlPanel } from '../../components/ControlPanel/ControlPanel'
 import { CorpusViewSwitcher } from './CorpusViewSwitcher'
 import { CorpusSearch } from './CorpusSearch'
 import { MapView } from './MapView'
-import { TopicsView } from './TopicsView'
 import { TimelineView } from './TimelineView'
 import type { DocNode } from '../../types'
 import styles from './CorpusView.module.css'
@@ -118,7 +117,7 @@ export function CorpusView() {
         ))}
       </div>
 
-      {sizeBy !== 'uniform' && corpusViewMode !== 'topics' && (
+      {sizeBy !== 'uniform' && (
         <div>
           <div className="sl">Size by {sizeByLabel}</div>
           <div style={legendRow}>
@@ -141,7 +140,7 @@ export function CorpusView() {
       <div>
         <div className="sl">Concept regions</div>
         <div style={legendRow}>
-          <span style={{ ...legendText, color: '#7c3aed' }}>Topic name</span>
+          <span style={{ ...legendText, color: '#7c3aed' }}>Concept name</span>
           <span style={{ ...legendText, color: '#374151' }}>— semantic area</span>
         </div>
       </div>
@@ -152,7 +151,6 @@ export function CorpusView() {
           <div>Click — select single doc</div>
           <div>Shift+click — multi-select</div>
           {corpusViewMode === 'map' && <div>Drag — lasso select</div>}
-          {corpusViewMode === 'topics' && <div>Click tile — select topic</div>}
         </div>
       </div>
     </>
@@ -165,7 +163,6 @@ export function CorpusView() {
         <CorpusSearch docs={docs} />
 
         {corpusViewMode === 'map' && <MapView docs={filteredDocs} selectedIds={selectedIds} showConceptLabels={showConceptLabels} />}
-        {corpusViewMode === 'topics' && <TopicsView docs={filteredDocs} selectedIds={selectedIds} />}
         {corpusViewMode === 'timeline' && <TimelineView docs={filteredDocs} selectedIds={selectedIds} />}
 
         <ControlPanel

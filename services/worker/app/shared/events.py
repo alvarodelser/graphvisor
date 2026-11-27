@@ -114,7 +114,8 @@ def _refs(scope, body: bytes) -> tuple:
 # segments; the code is what Loki can unwrap into a plottable number.
 STAGE_CODES = {
     "prepare": 1,          # OCR (PDF only) + chunker, in n8n
-    "abstraction": 2,      # abstraction service
+    # 2 was "abstraction" (IARAG's abstraction service, removed); codes are
+    # kept stable so older Loki data still maps to the same stages.
     "l1_extraction": 3,    # LLM, one call per chunk
     "classification": 4,   # LLM, one call per argument
     "l2_entities": 5,      # LLM, one call per graph argument (+ retries)
@@ -136,7 +137,7 @@ def stage(collection: str, doc_id: str, name: str, **fields) -> None:
 
 
 # Stage timestamps (epoch ms) set on the Document by each ingest step.
-STAGES = ["loaded_at", "chunked_at", "abstract_at", "l1_at", "classified_at", "l2_at"]
+STAGES = ["loaded_at", "chunked_at", "l1_at", "classified_at", "l2_at"]
 
 
 def stage_seconds(times: dict, closed_at: int) -> dict:
@@ -150,8 +151,7 @@ def stage_seconds(times: dict, closed_at: int) -> dict:
             out[name] = round((end - begin) / 1000, 1)
 
     span("prepare_s", t["loaded_at"], t["chunked_at"])
-    span("abstract_s", t["chunked_at"], t["abstract_at"])
-    span("l1_s", t["abstract_at"] or t["chunked_at"], t["l1_at"])
+    span("l1_s", t["chunked_at"], t["l1_at"])
     span("classification_s", t["l1_at"], t["classified_at"])
     span("l2_s", t["classified_at"], t["l2_at"])
     span("total_s", t["loaded_at"], closed_at)
@@ -169,7 +169,7 @@ COLLECTION_STAGE_CODES = {
     "metadata": 4,              # title/year for documents missing them
     "citations": 5,             # OpenAlex / Semantic Scholar
     "map": 6,                   # document vectors + map positions
-    "topics": 7,                # clustering + LLM labels
+    # 7 was "topics" (removed)
     "hypotheses": 8,            # LLM, one call per concept per 200 linked arguments
     "ready": 9,
     "failed": 10,
@@ -210,11 +210,9 @@ def poll_collections() -> None:
           OPTIONAL MATCH (e:Entity {collection: c.uid}) RETURN count(e) AS entities }
         CALL (c) {
           OPTIONAL MATCH (k:Concept {collection: c.uid}) RETURN count(k) AS concepts }
-        CALL (c) {
-          OPTIONAL MATCH (t:Topic {collection: c.uid}) RETURN count(t) AS topics }
         """ + neo4j.DOCUMENT_COUNTS + """
         RETURN c.uid AS collection, c.status AS status, c.expected AS expected, done,
-               failed, arguments, entities, concepts, topics
+               failed, arguments, entities, concepts
         """)
     for r in rows:
         emit("collection_progress", level="error" if r["status"] == "failed" else "info", **r)

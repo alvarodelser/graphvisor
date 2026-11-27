@@ -55,20 +55,6 @@ High scores should be reserved for hypotheses that could substantially change un
 4. Creativity (0-1)
 Measures originality in recombination, framing, or conceptual structure. Note: Creativity is distinct from novelty; it reflects how ideas are combined, not only whether they are new.
 
-DECISION POLICY (VERY IMPORTANT)
-
-A hypothesis is ACCEPTED only if ALL conditions are met:
-
-Novelty ≥ 0.7
-Plausibility ≥ 0.7
-Impact ≥ 0.7
-Creativity ≥ 0.7
-Hypothesis is mechanistic (not descriptive)
-
-Otherwise, REJECT.
-
-
-
 The output must be a json file like this:
 
 {

@@ -61,9 +61,9 @@ def save_chunks(body: ChunksIn):
         """,
         uid=uid, c=body.collection, text=body.content_parsed, abstract=abstract,
         chunks=chunks, titles=titles)
-    events.stage(body.collection, body.id, "abstraction" if abstract is None else "l1_extraction",
-                 chunks=len(chunks))
+    # No abstract in the input or the text: the document stays without one
+    # until L1 generates it (pending, see docs/methodology.md §2).
+    events.stage(body.collection, body.id, "l1_extraction", chunks=len(chunks))
     return {"collection": body.collection, "id": body.id,
-            "needs_abstract": abstract is None,
             "chunk_list": chunks, "chunk_title": titles,
             "chunks": [{"input_text": c, "chunk_index": i} for i, c in enumerate(chunks)]}

@@ -30,8 +30,7 @@ def test_api_serves_the_old_static_shapes(client, monkeypatch):
     assert arg["arg_id"].startswith("a")
     assert len(arg["concept_level"]["parent_concepts"]) == len(arg["concept_level"]["parent_concepts_cos"])
 
-    topics = client.get("/api/collections/smoke/topics").json()
-    assert all(d.startswith("doc_") for t in topics for d in t["docIds"])
+    assert client.get("/api/collections/smoke/topics").status_code == 404  # topics removed
     concepts = client.get("/api/collections/smoke/concepts").json()
     assert [c["concept"] for c in concepts] == sorted(c["concept"] for c in concepts)
 

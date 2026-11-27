@@ -16,8 +16,11 @@ services:
     volumes:
       - ../../input:/input:ro
     networks:
-      - n8n-net
+      - n8n-net      # n8n and graphvisor-neo4j reach the worker here
+      - wiig-net     # the shared AI services: wiig-embed, ollama_high
 
 networks:
   n8n-net:
+    external: true
+  wiig-net:
     external: true

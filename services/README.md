@@ -1,7 +1,7 @@
 # services/
 
-Automated ingestion for GraphVisor: a collection dropped into `input/<collection>/` is processed by n8n, following the old scientific-trend-miner pipeline, into our own Neo4j. GraphVisor reads it from the worker's API.
-Design: `docs/superpowers/specs/2026-09-23-auto-ingestion-design.md`. Plan and status: `docs/superpowers/plans/2026-09-23-auto-ingestion.md`.
+Automated ingestion for GraphVisor: a collection dropped into `input/<collection>/` is processed by n8n into our own Neo4j. GraphVisor reads it from the worker's API.
+This file covers how to deploy and operate what exists today. The target pipeline (what runs when, what's pending) is in `docs/pipeline.md`; method in `docs/methodology.md`; status in `docs/tasks.md`.
 
 | Folder | What it is |
 |---|---|
@@ -11,7 +11,7 @@ Design: `docs/superpowers/specs/2026-09-23-auto-ingestion-design.md`. Plan and s
 | `observability/` | The **GraphVisor Ingestion** dashboard for IARAG's Grafana, and `sync-to-grafana.sh` |
 | `worker/` | Our **own** FastAPI service: one endpoint per non-LLM step (`app/ingest`, `app/concepts`, `app/enrichment`) and GraphVisor's read API (`app/api`) |
 
-Shared services from IARAG are used as they are, on docker network `n8n-net`: OCR, chunker, abstraction service, vectorizer, and the `ollama_high` Ollama (gemma4:31b on its own L40), through a GraphVisor n8n credential. Nothing in IARAG is modified. Every script here only touches `graphvisor_*` resources.
+Shared services from IARAG are used as they are, on docker network `n8n-net`: OCR, chunker, vectorizer, and the `ollama_high` Ollama (gemma4:31b on its own L40), through a GraphVisor n8n credential. Nothing in IARAG is modified. Every script here only touches `graphvisor_*` resources.
 
 ## Setup (once, on the server)
 
@@ -75,14 +75,13 @@ Who does each step, and what it produces. **LLM** is gemma4:31b through n8n's Ol
 1. **Worker, load:** for a JSON, it validates it, creates the Document (title, year, DOI, abstract) and rebuilds the text as markdown. For a PDF only, it creates an empty Document.
 2. **OCR** (PDF only): n8n downloads the PDF from the worker and gets markdown text back.
 3. **Chunker:** n8n gets the text split into chunks, each with its section title.
-4. **Worker** saves the chunks. "Abstract"/"Summary" chunks become the abstract.
-5. **Abstraction service** (only if there is still no abstract) writes one, and the worker saves it.
-6. **LLM, L1:** once per chunk, it lists the claims and arguments.
-7. **Worker** embeds the arguments and the abstract (vectorizer), ranks the arguments by similarity to the abstract, and saves them.
-8. **LLM, classification:** once per argument, it gives the type (causal, evidence, …), confidence and reasoning. The worker keeps the 6 graph types.
-9. **LLM, L2:** once per kept argument, it gives subject–relation–object triples. An invalid answer is asked again, up to 3 times.
-10. **Worker** writes the graph: Entities, typed Entity→Entity relations, and Argument→Entity links.
-11. **Worker** marks the document done. When the last document is done, n8n starts finalize.
+4. **Worker** saves the chunks. "Abstract"/"Summary" chunks become the abstract. A document without one keeps none for now; L1 will write it (pending, `docs/pipeline.md` 1.5).
+5. **LLM, L1:** once per chunk, it lists the claims and arguments.
+6. **Worker** embeds the arguments and the abstract (vectorizer), ranks the arguments by similarity to the abstract, and saves them.
+7. **LLM, classification:** once per argument, it gives the type (causal, evidence, …), confidence and reasoning. The worker keeps the 6 graph types.
+8. **LLM, L2:** once per kept argument, it gives subject–relation–object triples. An invalid answer is asked again, up to 3 times.
+9. **Worker** writes the graph: Entities, typed Entity→Entity relations, and Argument→Entity links.
+10. **Worker** marks the document done. When the last document is done, n8n starts finalize.
 
 A failure marks the document `failed` (with the step and the error) and puts the message in `graphvisor_ingest_dlq`. The other documents continue. Finalize runs only when **every** document is done. If the last one closes with some failed, the collection becomes `incomplete` and waits for a retry (see *Failures and retries*).
 
@@ -96,7 +95,6 @@ A failure marks the document `failed` (with the step and the error) and puts the
 1. **Title/year** (PDF-only documents): the worker tries the filename, then OpenAlex, then asks the LLM.
 2. **Citations:** the worker asks OpenAlex (by DOI, else by title), with Semantic Scholar as the fallback. This step is best effort.
 3. **Document vectors** (title + abstract) and **map positions** (PCA) for documents and concepts, computed by the worker.
-4. **Topics:** the worker clusters the documents by concept; the LLM names each topic.
 
 **Phase 4: hypotheses** (`graphvisor_finalize`, as in the old `hypothesis_generation.py`)
 1. **Worker** writes, for each concept, the arguments linked to it in batches of 200 (`ARGUMENT_ID` / `ARGUMENT` blocks, as in the old per-concept files).
@@ -113,7 +111,7 @@ services/diagnose.sh
 One read-only report, with one PASS/FAIL/WARN line per check, and a non-zero exit if a required check fails. It checks:
 - **host:** our containers are running and on `n8n-net`; both queues exist, and `graphvisor_ingest` has its consumer (it warns if `graphvisor_ingest` isn't published); all four workflows are imported.
 - **worker** (`GET /diagnose`): Neo4j and its schema; the vectorizer (1024-d, normalized vectors, similar texts closer than unrelated ones); the input folder; OpenAlex; Semantic Scholar (optional, often rate-limited).
-- **n8n side** (the `graphvisor_diagnose` workflow): n8n reaches the worker; OCR reads a sample PDF back; the chunker splits markdown on titles; the abstraction service returns an abstract; Ollama/gemma4 answers valid JSON under a system prompt.
+- **n8n side** (the `graphvisor_diagnose` workflow): n8n reaches the worker; OCR reads a sample PDF back; the chunker splits markdown on titles; Ollama/gemma4 answers valid JSON under a system prompt.
 
 The n8n part runs `n8n execute` inside the n8n container, on its own task-broker port. You can also run `graphvisor_diagnose` by hand from the n8n UI; its *Report* node shows the same results.
 
@@ -124,17 +122,17 @@ GraphVisor reuses IARAG's observability stack (`IARAG/services/observability`) a
 | Event | When | Fields |
 |---|---|---|
 | `document_stage` | a document enters a stage; repeated every minute while it stays there | `doc_id`, `stage`, `stage_code` (1 prepare … 6 done, 7 failed) |
-| `document_done` / `document_failed` | a document closes | seconds per stage (`prepare_s`, `abstract_s`, `l1_s`, `classification_s`, `l2_s`, `total_s`), chunks, arguments, entities, `failed_step` |
+| `document_done` / `document_failed` | a document closes | seconds per stage (`prepare_s`, `l1_s`, `classification_s`, `l2_s`, `total_s`), chunks, arguments, entities, `failed_step` |
 | `worker_step` | every pipeline request | `step`, `doc_id`, `status`, `duration_ms` |
-| `collection_progress` | every minute | status, expected/done/failed, arguments, entities, concepts, topics |
+| `collection_progress` | every minute | status, expected/done/failed, arguments, entities, concepts |
 | `ollama_status` | every minute | model loaded on `OLLAMA_STATUS_URL` and `gpu_percent` (`level=error` at 0%, i.e. running on the CPU) |
 
 `services/observability/sync-to-grafana.sh` pushes `graphvisor-ingestion.json` into a **GraphVisor** folder through Grafana's API (`GRAFANA_URL`, `GRAFANA_USER` and `GRAFANA_PASSWORD` in `services/.env`). IARAG's files are not touched, and only `graphvisor-*` dashboards are written. The dashboard is at `https://wiig.dia.fi.upm.es/logs/d/graphvisor-ingestion`:
-- **Document progress:** one row per document, coloured by stage over time (prepare → abstraction → L1 → classification → L2 → done). Hover a segment for when it started and how long it took.
+- **Document progress:** one row per document, coloured by stage over time (prepare → L1 → classification → L2 → done). Hover a segment for when it started and how long it took.
 - **Time per stage:** a stacked bar per finished document.
 - **Collections table**, done and failed counts, and the average time per document.
 - **Pipeline model on GPU:** turns red if gemma4 falls back to the CPU.
-- Worker steps per minute, queue depth and consumers, and OCR/chunker/abstraction durations for our documents.
+- Worker steps per minute, queue depth and consumers, and OCR/chunker durations for our documents.
 - Worker warnings and errors, the GraphVisor lines in the n8n logs, and a full trace for one `doc_id` (set it at the top).
 
 ## Run a collection

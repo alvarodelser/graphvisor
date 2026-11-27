@@ -1,9 +1,8 @@
 """Read API for GraphVisor. It serves a ready collection in exactly the shapes
-the old static files had (src/data/corpus.json, topics.json, concepts.json and
-the two float32 .bin files), so GraphVisor's graph building stays unchanged.
+the old static files had (src/data/corpus.json, concepts.json and the two
+float32 .bin files), so GraphVisor's graph building stays unchanged.
 
-Documents are always ordered by id: GraphVisor names them doc_<index>, and
-topics refer to documents by that index."""
+Documents are always ordered by id: GraphVisor names them doc_<index>."""
 
 import json
 
@@ -64,16 +63,14 @@ def corpus(collection: str = CollectionPath, user: dict = Depends(collection_use
     rows = neo4j.read(
         """
         MATCH (d:Document {collection: $c, status: 'done'})
-        OPTIONAL MATCH (d)-[:IN_TOPIC]->(t:Topic)
         OPTIONAL MATCH (d)-[:HAS_ARGUMENT]->(a:Argument {in_graph: true})
         OPTIONAL MATCH (a)-[h:HAS_CONCEPT]->(k:Concept)
-        WITH d, t, a, h, k ORDER BY h.rank
-        WITH d, t, a, collect(CASE WHEN k IS NULL THEN null
+        WITH d, a, h, k ORDER BY h.rank
+        WITH d, a, collect(CASE WHEN k IS NULL THEN null
                                    ELSE {name: k.name, score: h.score, id: k.concept_id, description: k.description,
                                          strength: k.epistemic_strength, confidence: k.confidence} END) AS links
-        WITH d, t, a, links ORDER BY a.local_id
+        WITH d, a, links ORDER BY a.local_id
         RETURN d.id AS doc_id, d {.title, .year, .abstract, .citations, .pca_x, .pca_y} AS doc,
-               t.topic_id AS topic_id,
                collect(CASE WHEN a IS NULL THEN null ELSE a {.argument_id, .full_argument, .argument_type,
                        .confidence, .reasoning, .relations_json, links: links} END) AS args
         ORDER BY doc_id
@@ -102,20 +99,8 @@ def corpus(collection: str = CollectionPath, user: dict = Depends(collection_use
             })
         out.append({"source": doc["title"], "year": str(doc["year"]) if doc["year"] else None,
                     "abstract": doc["abstract"], "citations": doc["citations"],
-                    "pca_x": doc["pca_x"], "pca_y": doc["pca_y"],
-                    "topic_id": r["topic_id"] if r["topic_id"] is not None else -1, "data": data})
+                    "pca_x": doc["pca_x"], "pca_y": doc["pca_y"], "data": data})
     return out
-
-
-@router.get("/collections/{collection}/topics")
-def topics(collection: str = CollectionPath, user: dict = Depends(collection_user)):
-    _require_ready(collection)
-    index = {uid: i for i, uid in enumerate(_doc_uids(collection))}
-    rows = neo4j.read("MATCH (t:Topic {collection: $c}) RETURN t.topic_id AS id, t.label AS label, "
-                      "t.doc_uids AS docs, t.arg_count AS args ORDER BY t.topic_id", c=collection)
-    return [{"id": r["id"], "label": r["label"],
-             "docIds": [f"doc_{index[u]}" for u in r["docs"] if u in index],
-             "argCount": r["args"]} for r in rows]
 
 
 @router.get("/collections/{collection}/concepts")

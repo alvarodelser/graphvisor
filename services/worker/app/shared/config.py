@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     neo4j_user: str = "neo4j"
     neo4j_password: str = ""
 
-    vectorizer_url: str = "http://vectorizer:8089/embed"
+    vectorizer_url: str = "http://wiig-embed:8089/embed"
     vectorizer_model: str = "bge-m3"
     vectorizer_batch_size: int = 12
     vectorizer_timeout_s: float = 600.0

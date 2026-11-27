@@ -43,11 +43,7 @@ def test_enrichment_end_to_end(client, monkeypatch):
     g = client.post("/collections/smoke/grounding").json()
     assert g == {"collection": "smoke", "documents": 2, "concepts": 2}
 
-    t = client.post("/collections/smoke/topics").json()
-    assert t["topics"] >= 1 and t["to_label"][0]["concepts"].startswith("- ")
-    labels = client.post("/collections/smoke/topic-labels", json={"labels": [
-        {"topic_id": t["to_label"][0]["topic_id"], "raw": '"Autophagy in neurons"'}]}).json()["labels"]
-    assert "Autophagy in neurons" in labels.values()
+    assert client.post("/collections/smoke/topics").status_code == 404  # topics removed
     assert client.post("/collections/smoke/ready").json()["status"] == "ready"
 
     docs = neo4j.read("MATCH (d:Document {collection: 'smoke'}) RETURN d.id AS id, d.title AS title, "

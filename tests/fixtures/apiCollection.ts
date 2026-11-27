@@ -19,7 +19,7 @@ const arg = (arg_id: string, text: string, relations: ReturnType<typeof rel>[], 
 export const corpus = [
   {
     source: 'Autophagy flux protects neurons', year: '2024', abstract: 'A', citations: 12,
-    pca_x: 0.1, pca_y: 0.2, topic_id: 0,
+    pca_x: 0.1, pca_y: 0.2,
     data: [
       arg('a1', 'Atg7 loss causes inclusion bodies that impair neurons.',
           [rel('Atg7 loss', 'causes', 'inclusion bodies', 0), rel('inclusion bodies', 'inhibits', 'neurons', 0)],
@@ -30,18 +30,13 @@ export const corpus = [
   },
   {
     source: 'Proteostasis in aging', year: '2021', abstract: 'B', citations: 3,
-    pca_x: -0.3, pca_y: 0.4, topic_id: 1,
+    pca_x: -0.3, pca_y: 0.4,
     data: [
       arg('a3', 'Inclusion bodies correlate with aging neurons.',
           [rel('inclusion bodies', 'correlates_with', 'aging', 0), rel('aging', 'associated_with', 'neurons', 0)],
           ['Neurodegeneration']),
     ],
   },
-]
-
-export const topics = [
-  { id: 0, label: 'Autophagy', docIds: ['doc_0'], argCount: 2 },
-  { id: 1, label: 'Aging', docIds: ['doc_1'], argCount: 1 },
 ]
 
 export const concepts = [
@@ -71,7 +66,6 @@ export function apiFetch(input: RequestInfo | URL): Promise<Response> {
     return Promise.resolve(json([{ name: 'test', status: 'ready', expected: 2, done: 2, failed: 0 }]))
   }
   if (url.endsWith('/corpus')) return Promise.resolve(json(corpus))
-  if (url.endsWith('/topics')) return Promise.resolve(json(topics))
   if (url.endsWith('/concepts')) return Promise.resolve(json(concepts))
   if (url.endsWith('/hypotheses')) return Promise.resolve(json(hypotheses))
   if (url.includes('/search/arguments')) {

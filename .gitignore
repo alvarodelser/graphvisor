@@ -23,3 +23,6 @@ src/data/*
 
 # Design specs and plans stay local.
 docs/superpowers/
+
+# Python bytecode
+__pycache__/

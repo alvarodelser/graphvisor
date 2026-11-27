@@ -42,7 +42,6 @@ def test_json_document_end_to_end(client):
                     "chunk_list": ["abstract text", "chunk one", "chunk two"],
                     "chunk_title": ["Abstract", "Introduction", "Results"]})
     body = r.json()
-    assert body["needs_abstract"] is False
     assert body["chunks"] == [{"input_text": "chunk one", "chunk_index": 0}, {"input_text": "chunk two", "chunk_index": 1}]
 
     r = client.post("/documents/arguments", json={**ref, "responses": [
@@ -99,8 +98,8 @@ def test_pdf_only_document_and_a_failure_leave_the_collection_incomplete(client)
 
     r = client.post("/documents/chunks", json={**ref, "content_parsed": "# T\n\ntext",
                     "chunk_list": ["only body"], "chunk_title": ["T"]})
-    assert r.json()["needs_abstract"] is True
-    assert client.post("/documents/abstract", json={**ref, "abstract": "generated"}).status_code == 200
+    assert r.status_code == 200
+    assert client.post("/documents/abstract", json={**ref, "abstract": "generated"}).status_code == 404
 
     client.post("/documents/done", json=ref)
     r = client.post("/documents/failed", json={"collection": "smoke", "id": "DOC1",

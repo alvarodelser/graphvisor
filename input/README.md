@@ -21,7 +21,7 @@ input/
 |---|---|
 | `<id>.json` | Skips OCR: rebuilds the text from `body` and sends it to the wiig chunker. The JSON wins over a PDF with the same id. |
 | only `<id>.pdf` | OCR → wiig chunker (the old pipeline) |
-| empty `abstract` | Generates one (as the old pipeline did when no abstract chunk was found) |
+| empty `abstract` | Uses an "Abstract"/"Summary" chunk if the text has one; otherwise the document has no abstract until L1 generates it (pending) |
 | no `title`/`year` (PDF only) | Looks them up in OpenAlex, with Ollama as fallback |
 | `citations` | Skips the citation lookup |
 | `doi`, no `citations` | Looks up citations in OpenAlex by exact DOI |

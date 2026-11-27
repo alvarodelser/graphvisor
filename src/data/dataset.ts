@@ -3,7 +3,7 @@ import { API_BASE, api } from './api'
 
 // GraphVisor reads a collection from the ingestion worker's read API
 // (services/worker/app/api). The API serves the same shapes the static files
-// used to have: corpus JSON, topics, concept groundings and float32 embeddings.
+// used to have: corpus JSON, concept groundings and float32 embeddings.
 // In development, vite.config.ts proxies this path to the local worker.
 export { API_BASE }
 
@@ -28,7 +28,6 @@ export interface CollectionInfo {
 export interface Dataset {
   collection: string
   corpus: unknown[]
-  topics: Array<{ id: number; label: string; docIds: string[]; argCount: number }>
   concepts: ConceptGrounding[]
   hypotheses: Hypothesis[]
   docEmbeddingsUrl: string
@@ -69,16 +68,14 @@ export async function resolveCollection(): Promise<string> {
 
 export async function loadDataset(collection: string): Promise<Dataset> {
   const base = `/collections/${encodeURIComponent(collection)}`
-  const [corpus, topics, concepts, hypotheses] = await Promise.all([
+  const [corpus, concepts, hypotheses] = await Promise.all([
     getJson<unknown[]>(`${base}/corpus`),
-    getJson<Dataset['topics']>(`${base}/topics`),
     getJson<ConceptGrounding[]>(`${base}/concepts`),
     getJson<unknown>(`${base}/hypotheses`),
   ])
   return {
     collection,
     corpus,
-    topics,
     concepts,
     hypotheses: normalizeHypotheses(hypotheses),
     docEmbeddingsUrl: `${API_BASE}${base}/doc_embeddings.bin`,

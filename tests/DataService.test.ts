@@ -168,11 +168,10 @@ describe('RealDataService.getHypotheses', () => {
 })
 
 describe('RealDataService — API collection', () => {
-  it('picks the first ready collection and serves its topics and groundings', async () => {
+  it('picks the first ready collection and serves its groundings', async () => {
     const docs = await svc.getDocuments()
     expect(currentCollection()).toBe('test')
-    expect(docs.map(d => d.topic_id)).toEqual([0, 1])
-    expect((await svc.getTopics()).map(t => t.label)).toEqual(['Autophagy', 'Aging'])
+    expect(docs).toHaveLength(2)
     expect((await svc.getConceptGroundings()).map(g => g.concept)).toEqual(['Autophagy', 'Neurodegeneration'])
   })
 

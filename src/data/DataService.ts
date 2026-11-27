@@ -1,4 +1,4 @@
-import type { DocNode, GraphNode, GraphEdge, ArgumentDetail, ArgumentRelation, ArgumentBlob, EntityTriple, Hypothesis, ConceptDetail, ConceptArgument, ConceptDocStat, Topic } from '../types'
+import type { DocNode, GraphNode, GraphEdge, ArgumentDetail, ArgumentRelation, ArgumentBlob, EntityTriple, Hypothesis, ConceptDetail, ConceptArgument, ConceptDocStat } from '../types'
 import { loadDataset, resolveCollection, searchArguments as apiSearchArguments, type ConceptGrounding } from './dataset'
 import { relationGroupOf } from '../graph/relations'
 
@@ -8,7 +8,6 @@ export interface DataServiceInterface {
   getArgumentDetail(nodeId: string): Promise<ArgumentDetail>
   getConceptDetail(conceptLabel: string): Promise<ConceptDetail>
   getHypotheses(): Promise<Hypothesis[]>
-  getTopics(): Promise<Topic[]>
   getConceptGroundings(): Promise<ConceptGrounding[]>
   getConceptEmbedding(conceptLabel: string): Promise<number[] | null>
   getDocEmbedding(docId: string): Promise<number[] | null>
@@ -124,7 +123,6 @@ let CONCEPT_EMBEDDINGS: number[][] = []
 const CONCEPT_NAME_TO_INDEX = new Map<string, number>()
 let CONCEPT_GROUNDINGS: ConceptGrounding[] = []
 
-let TOPIC_DATA: { assignments: number[]; topics: Topic[] } = { assignments: [], topics: [] }
 let CACHED_DOCS: DocNode[] = []
 let CACHED_GRAPH: ReturnType<typeof buildGraphData> | null = null
 
@@ -155,7 +153,7 @@ export async function ensureInitialized(): Promise<void> {
 
   initPromise = (async () => {
     try {
-      // 0. The collection's corpus, topics and concept groundings, from the API
+      // 0. The collection's corpus and concept groundings, from the API
       const dataset = await loadDataset(await resolveCollection())
       COLLECTION = dataset.collection
       rawDocs = dataset.corpus as RawDoc[]
@@ -191,29 +189,7 @@ export async function ensureInitialized(): Promise<void> {
       CONCEPT_GROUNDINGS = dataset.concepts
       CONCEPT_GROUNDINGS.forEach((g, idx) => CONCEPT_NAME_TO_INDEX.set(g.concept, idx))
 
-      // 3. Topics computed by the worker's topic step (docIds are doc_<index>).
-      //    If there are none, fall back to a single topic.
-      const rawTopics = dataset.topics
-      if (rawTopics.length > 0) {
-        // Build assignment array from the loaded topics
-        const assignments = new Array<number>(rawDocs.length).fill(0)
-        rawTopics.forEach(t => t.docIds.forEach(did => {
-          const idx = parseInt(did.split('_')[1], 10)
-          if (!isNaN(idx)) assignments[idx] = t.id
-        }))
-        TOPIC_DATA = {
-          assignments,
-          topics: rawTopics.map(t => ({ id: t.id, label: t.label, docIds: t.docIds, argCount: t.argCount })),
-        }
-      } else {
-        // Fallback: assign everything to topic 0
-        TOPIC_DATA = {
-          assignments: new Array<number>(rawDocs.length).fill(0),
-          topics: [{ id: 0, label: 'All documents', docIds: rawDocs.map((_, i) => makeDocId(i)), argCount: rawDocs.reduce((s, d) => s + d.data.length, 0) }],
-        }
-      }
-
-      // 4. Pre-compute doc cache (needs TOPIC_DATA and pca_x/pca_y from the corpus)
+      // 3. Pre-compute doc cache (needs pca_x/pca_y from the corpus)
       CACHED_DOCS = buildDocs()
       CACHED_GRAPH = buildGraphData()
 
@@ -270,7 +246,6 @@ function buildDocs(): DocNode[] {
       pca_y: doc.pca_y ?? 0,
       argument_count: doc.data.length,
       citations: doc.citations ?? 0,
-      topic_id: TOPIC_DATA.assignments[i],
       top_terms,
       termCounts,
     }
@@ -614,11 +589,6 @@ export class RealDataService implements DataServiceInterface {
   async getHypotheses(): Promise<Hypothesis[]> {
     await ensureInitialized()
     return HYPOTHESES
-  }
-
-  async getTopics(): Promise<Topic[]> {
-    await ensureInitialized()
-    return TOPIC_DATA.topics
   }
 
   async getConceptGroundings(): Promise<ConceptGrounding[]> {

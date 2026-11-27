@@ -9,7 +9,6 @@
 //   Argument    <collection>:<doc id>:<local id>
 //   Entity      <collection>:<name>
 //   Concept     <collection>:<name>
-//   Topic       <collection>:<topic id>
 
 CREATE CONSTRAINT collection_uid IF NOT EXISTS FOR (n:Collection) REQUIRE n.uid IS UNIQUE;
 CREATE CONSTRAINT document_uid IF NOT EXISTS FOR (n:Document) REQUIRE n.uid IS UNIQUE;
@@ -17,13 +16,11 @@ CREATE CONSTRAINT chunk_uid IF NOT EXISTS FOR (n:Chunk) REQUIRE n.uid IS UNIQUE;
 CREATE CONSTRAINT argument_uid IF NOT EXISTS FOR (n:Argument) REQUIRE n.uid IS UNIQUE;
 CREATE CONSTRAINT entity_uid IF NOT EXISTS FOR (n:Entity) REQUIRE n.uid IS UNIQUE;
 CREATE CONSTRAINT concept_uid IF NOT EXISTS FOR (n:Concept) REQUIRE n.uid IS UNIQUE;
-CREATE CONSTRAINT topic_uid IF NOT EXISTS FOR (n:Topic) REQUIRE n.uid IS UNIQUE;
 
 CREATE INDEX document_collection IF NOT EXISTS FOR (n:Document) ON (n.collection);
 CREATE INDEX argument_collection IF NOT EXISTS FOR (n:Argument) ON (n.collection);
 CREATE INDEX entity_collection IF NOT EXISTS FOR (n:Entity) ON (n.collection);
 CREATE INDEX concept_collection IF NOT EXISTS FOR (n:Concept) ON (n.collection);
-CREATE INDEX topic_collection IF NOT EXISTS FOR (n:Topic) ON (n.collection);
 
 // BGE-M3 vectors (1024-d, cosine). Queried with db.index.vector.queryNodes,
 // then filtered on `collection` (Community has no in-index filtering).

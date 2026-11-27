@@ -47,7 +47,7 @@ describe('CollectionGate', () => {
   it('shows the finalize stage of a finalizing collection', async () => {
     serve([{ ...info('smoke', 'processing', 2), status: 'finalizing', stage: 'concept_validation' }])
     render(<CollectionGate><div>the app</div></CollectionGate>)
-    expect(await screen.findByText('Building concepts and topics: concept validation')).toBeInTheDocument()
+    expect(await screen.findByText('Building concepts: concept validation')).toBeInTheDocument()
   })
 
   it('explains when the named collection is not ready', async () => {
